@@ -1,1 +1,31 @@
+"""Vole makinesi CPU çekirdeği."""
+from memory import Memory
+from float8 import decode_float8, add_float8
 
+class VoleCPU:
+    def __init__(self, memory: Memory):
+        self.memory = memory
+        self.registers = [0] * 16
+        self.pc = 0
+        self.ir = 0
+        self.outputs: list[str] = []
+        self.trace_lines: list[str] = []
+        self.steps = 0
+        self.halted = False
+        self.status = "NOT_STARTED"
+
+    @staticmethod
+    def signed(byte: int) -> int:
+        return byte - 256 if byte & 0x80 else byte
+
+    def _format_output(self, register: int, mode: int) -> str:
+        value = self.registers[register]
+        if mode == 0:
+            return f"{value:02X}"
+        if mode == 1:
+            return str(self.signed(value))
+        if mode == 2:
+            return chr(value) if 32 <= value <= 126 else f"ASCII({value})"
+        if mode == 3:
+            return f"{decode_float8(value):.6g}"
+        raise ValueError(f"Geçersiz OUTPUT modu: {mode:X}")
