@@ -1,0 +1,90 @@
+# tests/__init__.py
+
+# Vole Makinesi test paketi
+
+
+
+#- Bellek testleri
+
+import os
+import tempfile
+import unittest
+
+from memory import Memory
+
+
+class TestMemory(unittest.TestCase):
+
+    def dosya_olustur(self, icerik):
+        dosya = tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            delete=False
+        )
+
+        dosya.write(icerik)
+        dosya.close()
+
+        self.addCleanup(os.unlink, dosya.name)
+
+        return dosya.name
+
+    def test_bellek_boyutu(self):
+        bellek = Memory()
+        self.assertEqual(len(bellek.hucreler), 256)
+
+    def test_oku_yaz(self):
+        bellek = Memory()
+        bellek.write(16, 171)
+
+        self.assertEqual(bellek.read(16), 171)
+
+    def test_dort_basamakli_yukleme(self):
+        bellek = Memory()
+        dosya = self.dosya_olustur("00: 2AFF\n")
+
+        yuklenen = bellek.load_program(dosya)
+
+        self.assertEqual(yuklenen, 2)
+        self.assertEqual(bellek.read(0), 42)
+        self.assertEqual(bellek.read(1), 255)
+
+    def test_iki_basamakli_yukleme(self):
+        bellek = Memory()
+        dosya = self.dosya_olustur("10: AB\n")
+
+        bellek.load_program(dosya)
+
+        self.assertEqual(bellek.read(16), 171)
+
+    def test_gecersiz_satir(self):
+        bellek = Memory()
+        dosya = self.dosya_olustur(
+            "00: 2A\n"
+            "HATALI SATIR\n"
+        )
+
+        with self.assertRaises(ValueError):
+            bellek.load_program(dosya)
+
+        self.assertEqual(bellek.read(0), 0)
+
+    def test_adres_sinirini_asma(self):
+        bellek = Memory()
+        dosya = self.dosya_olustur("FF: AABB\n")
+
+        with self.assertRaises(ValueError):
+            bellek.load_program(dosya)
+
+    def test_degisiklik_takibi(self):
+        bellek = Memory()
+        bellek.write(32, 85)
+
+        self.assertEqual(
+            bellek.changed_cells(),
+            {32: 85}
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
