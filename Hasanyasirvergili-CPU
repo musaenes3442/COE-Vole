@@ -1,263 +1,206 @@
-
 from float8 import Float8, FloatOverflow
 
-
 class CPU:
-    def __init__(self, memory, start=0):
-        self.memory = memory
+    def __init__(self, bellek, baslangic=0):
+        self.bellek = bellek
         self.yazmaclar = [0] * 16
         self.registers = self.yazmaclar
-
-        # Program sayacı ve komut yazmacı
-        self.pc = start & 255
+        self.pc = baslangic & 255
         self.ir = 0
-
-        self.halted = False
-        self.halt_reason = None
-
+        self.durduruldu = False
+        self.durdurma_nedeni = None
         self.adim_sayisi = 0
-        self.output = []
-        self.trace = []
-        self.overflow_events = []
-
+        self.cikti = []
+        self.iz_kaydi = []
+        self.tasma_olaylari = []
         self.MAX_STEPS = 1000
 
-    # 8 bitlik değeri işaretli tam sayıya dönüştür
     @staticmethod
     def signed(deger):
         deger &= 255
-
         if deger & 128:
             return deger - 256
-
         return deger
 
-    # Komutu okunabilir hale getir
     @staticmethod
     def disassemble(komut):
         islem_kodu = (komut >> 12) & 15
-        r = (komut >> 8) & 15
+        yazmac = (komut >> 8) & 15
         x = (komut >> 4) & 15
         y = komut & 15
 
         if islem_kodu == 1:
-            return f"LOAD R{r:X}, [{x:X}{y:X}]"
-
+            return f"LOAD R{yazmac:X}, [{x:X}{y:X}]"
         if islem_kodu == 2:
-            return f"LOADI R{r:X}, {x:X}{y:X}"
-
+            return f"LOADI R{yazmac:X}, {x:X}{y:X}"
         if islem_kodu == 3:
-            return f"STORE [{x:X}{y:X}], R{r:X}"
-
+            return f"STORE [{x:X}{y:X}], R{yazmac:X}"
         if islem_kodu == 4:
             return f"MOVE R{y:X} <- R{x:X}"
-
         if islem_kodu == 5:
-            return f"ADD R{r:X} <- R{x:X} + R{y:X}"
-
+            return f"ADD R{yazmac:X} <- R{x:X} + R{y:X}"
         if islem_kodu == 6:
-            return f"FLOAT ADD R{r:X} <- R{x:X} + R{y:X}"
-
+            return f"FLOAT ADD R{yazmac:X} <- R{x:X} + R{y:X}"
         if islem_kodu == 7:
-            return f"OR R{r:X} <- R{x:X} | R{y:X}"
-
+            return f"OR R{yazmac:X} <- R{x:X} | R{y:X}"
         if islem_kodu == 8:
-            return f"AND R{r:X} <- R{x:X} & R{y:X}"
-
+            return f"AND R{yazmac:X} <- R{x:X} & R{y:X}"
         if islem_kodu == 9:
-            return f"XOR R{r:X} <- R{x:X} ^ R{y:X}"
-
+            return f"XOR R{yazmac:X} <- R{x:X} ^ R{y:X}"
         if islem_kodu == 10:
-            return f"ROTATE RIGHT R{r:X}, {y:X}"
-
+            return f"ROTATE RIGHT R{yazmac:X}, {y:X}"
         if islem_kodu == 11:
-            return f"BRANCH R{r:X} == R0, {x:X}{y:X}"
-
+            return f"BRANCH R{yazmac:X} == R0, {x:X}{y:X}"
         if islem_kodu == 12:
             return "HALT"
-
         if islem_kodu == 13:
-            return f"LOAD INDIRECT R{r:X}, [R{y:X}]"
-
+            return f"LOAD INDIRECT R{yazmac:X}, [R{y:X}]"
         if islem_kodu == 14:
-            return f"STORE INDIRECT [R{y:X}], R{r:X}"
-
+            return f"STORE INDIRECT [R{y:X}], R{yazmac:X}"
         if islem_kodu == 15:
-            return f"PRINT R{r:X}, MODE {y:X}"
-
+            return f"PRINT R{yazmac:X}, MODE {y:X}"
         return "INVALID INSTRUCTION"
 
-    # FETCH: Bellekten komut getir
     def fetch(self):
-        self.ir = self.memory.read_instruction(self.pc)
-
-        # PC iki artırılır ve 8 bit sarmalama uygulanır
+        self.ir = self.bellek.read_instruction(self.pc)
         self.pc = (self.pc + 2) & 255
-
         return self.ir
 
-    # EXECUTE: Komutu çalıştır
     def execute(self, komut, komut_adresi):
         islem_kodu = (komut >> 12) & 15
-        r = (komut >> 8) & 15
+        yazmac = (komut >> 8) & 15
         x = (komut >> 4) & 15
         y = komut & 15
 
         onceki_yazmaclar = self.yazmaclar.copy()
         onceki_pc = self.pc
-
         tasma = False
         aciklama = self.disassemble(komut)
 
         try:
-
-            # 0: Geçersiz komut
             if islem_kodu == 0:
-                self.halted = True
-                self.halt_reason = (
+                self.durduruldu = True
+                self.durdurma_nedeni = (
                     f"INVALID INSTRUCTION at PC={komut_adresi:02X}"
                 )
 
-            # 1 RXY: Bellekten yükle
             elif islem_kodu == 1:
                 adres = (x << 4) | y
-                self.yazmaclar[r] = self.memory.read(adres)
+                self.yazmaclar[yazmac] = self.bellek.read(adres)
 
-            # 2 RXY: Sabit değer yükle
             elif islem_kodu == 2:
-                self.yazmaclar[r] = (x << 4) | y
+                self.yazmaclar[yazmac] = (x << 4) | y
 
-            # 3 RXY: Belleğe kaydet
             elif islem_kodu == 3:
                 adres = (x << 4) | y
-                self.memory.write(adres, self.yazmaclar[r])
+                self.bellek.write(adres, self.yazmaclar[yazmac])
 
-            # 4 0RS: Yazmaç kopyala
             elif islem_kodu == 4:
-                if r != 0:
+                if yazmac != 0:
                     self.gecersiz_komut(komut_adresi)
                 else:
                     self.yazmaclar[y] = self.yazmaclar[x]
 
-            # 5 RST: Two's complement tam sayı toplama
             elif islem_kodu == 5:
                 toplam = (
                     self.signed(self.yazmaclar[x])
                     + self.signed(self.yazmaclar[y])
                 )
-
-                # İşaretli 8 bit taşma kontrolü
                 tasma = not (-128 <= toplam <= 127)
-
-                self.yazmaclar[r] = toplam & 255
+                self.yazmaclar[yazmac] = toplam & 255
 
                 if tasma:
-                    self.overflow_events.append(
+                    self.tasma_olaylari.append(
                         f"INTEGER OVERFLOW at PC={komut_adresi:02X}"
                     )
 
-            # 6 RST: FLOAT8 toplama
             elif islem_kodu == 6:
-                self.yazmaclar[r] = Float8.add(
+                self.yazmaclar[yazmac] = Float8.add(
                     self.yazmaclar[x],
                     self.yazmaclar[y]
                 )
 
-            # 7 RST: OR
             elif islem_kodu == 7:
-                self.yazmaclar[r] = (
+                self.yazmaclar[yazmac] = (
                     self.yazmaclar[x] | self.yazmaclar[y]
                 )
 
-            # 8 RST: AND
             elif islem_kodu == 8:
-                self.yazmaclar[r] = (
+                self.yazmaclar[yazmac] = (
                     self.yazmaclar[x] & self.yazmaclar[y]
                 )
 
-            # 9 RST: XOR
             elif islem_kodu == 9:
-                self.yazmaclar[r] = (
+                self.yazmaclar[yazmac] = (
                     self.yazmaclar[x] ^ self.yazmaclar[y]
                 )
 
-            # A R0X: Sağa döndürme
             elif islem_kodu == 10:
                 if x != 0:
                     self.gecersiz_komut(komut_adresi)
                 else:
                     miktar = y % 8
-                    deger = self.yazmaclar[r]
+                    deger = self.yazmaclar[yazmac]
 
                     if miktar:
-                        self.yazmaclar[r] = (
+                        self.yazmaclar[yazmac] = (
                             (deger >> miktar)
                             | (deger << (8 - miktar))
                         ) & 255
 
-            # B RXY: Koşullu dallanma
             elif islem_kodu == 11:
-                if self.yazmaclar[r] == self.yazmaclar[0]:
+                if self.yazmaclar[yazmac] == self.yazmaclar[0]:
                     self.pc = (x << 4) | y
 
-            # C 000: HALT
-            # Operand dikkate alınmaz.
             elif islem_kodu == 12:
-                self.halted = True
-                self.halt_reason = (
+                self.durduruldu = True
+                self.durdurma_nedeni = (
                     f"HALT at PC={komut_adresi:02X}"
                 )
 
-            # D R0S: Dolaylı yükleme
             elif islem_kodu == 13:
                 if x != 0:
                     self.gecersiz_komut(komut_adresi)
                 else:
                     adres = self.yazmaclar[y]
-                    self.yazmaclar[r] = self.memory.read(adres)
+                    self.yazmaclar[yazmac] = self.bellek.read(adres)
 
-            # E R0S: Dolaylı kaydetme
             elif islem_kodu == 14:
                 if x != 0:
                     self.gecersiz_komut(komut_adresi)
                 else:
                     adres = self.yazmaclar[y]
-                    self.memory.write(adres, self.yazmaclar[r])
+                    self.bellek.write(adres, self.yazmaclar[yazmac])
 
-            # F R0X: Çıktı
             elif islem_kodu == 15:
                 if x != 0 or y > 3:
                     self.gecersiz_komut(komut_adresi)
                 else:
-                    deger = self.yazmaclar[r]
+                    deger = self.yazmaclar[yazmac]
 
                     if y == 0:
                         cikti = f"{deger:02X}"
-
                     elif y == 1:
                         cikti = str(self.signed(deger))
-
                     elif y == 2:
                         cikti = chr(deger)
-
                     else:
                         cikti = Float8.format(deger)
 
-                    self.output.append(cikti)
+                    self.cikti.append(cikti)
 
         except FloatOverflow:
-            self.halted = True
-            self.halt_reason = (
+            self.durduruldu = True
+            self.durdurma_nedeni = (
                 f"FLOAT OVERFLOW at PC={komut_adresi:02X}"
             )
 
         except (ValueError, IndexError) as hata:
-            self.halted = True
-            self.halt_reason = (
+            self.durduruldu = True
+            self.durdurma_nedeni = (
                 f"EXECUTION ERROR at PC={komut_adresi:02X}: {hata}"
             )
 
-        # Değişen yazmaçları belirle
         degisen_yazmaclar = {}
 
         for sira, (eski, yeni) in enumerate(
@@ -268,8 +211,7 @@ class CPU:
                     f"{eski:02X} -> {yeni:02X}"
                 )
 
-        # Trace kaydı
-        self.trace.append({
+        self.iz_kaydi.append({
             "step": self.adim_sayisi,
             "pc": komut_adresi,
             "ir": komut,
@@ -279,45 +221,39 @@ class CPU:
             "overflow": tasma
         })
 
-    # Geçersiz komut durumunu yönet
     def gecersiz_komut(self, adres):
-        self.halted = True
-        self.halt_reason = (
+        self.durduruldu = True
+        self.durdurma_nedeni = (
             f"INVALID INSTRUCTION at PC={adres:02X}"
         )
 
-    # FETCH-DECODE-EXECUTE döngüsü
     def run(self):
-        while not self.halted:
-
+        while not self.durduruldu:
             if self.adim_sayisi >= self.MAX_STEPS:
-                self.halted = True
-                self.halt_reason = "STEP LIMIT REACHED"
+                self.durduruldu = True
+                self.durdurma_nedeni = "STEP LIMIT REACHED"
                 break
 
             komut_adresi = self.pc
 
             try:
                 komut = self.fetch()
-
             except ValueError as hata:
-                self.halted = True
-                self.halt_reason = (
+                self.durduruldu = True
+                self.durdurma_nedeni = (
                     f"MEMORY ERROR at PC={komut_adresi:02X}: {hata}"
                 )
                 break
 
             self.adim_sayisi += 1
-
             self.execute(komut, komut_adresi)
 
-        return self.halt_reason
+        return self.durdurma_nedeni
 
-    # Trace çıktısını hazırla
     def format_trace(self):
         satirlar = []
 
-        for kayit in self.trace:
+        for kayit in self.iz_kaydi:
             satirlar.append(
                 f"STEP {kayit['step']:04d} | "
                 f"PC={kayit['pc']:02X} | "
@@ -342,10 +278,9 @@ class CPU:
 
         return "\n".join(satirlar)
 
-    # Son CPU ve bellek durumunu göster
     def format_final_state(self):
         satirlar = [
-            f"STOP REASON: {self.halt_reason}",
+            f"STOP REASON: {self.durdurma_nedeni}",
             f"PC: {self.pc:02X}",
             "",
             "REGISTERS:"
@@ -359,21 +294,20 @@ class CPU:
         satirlar.append("")
         satirlar.append("CHANGED MEMORY:")
 
-        degisen_hucreler = self.memory.changed_cells()
+        degisen_hucreler = self.bellek.changed_cells()
 
         if not degisen_hucreler:
             satirlar.append("None")
         else:
             for adres, deger in degisen_hucreler.items():
-                eski_deger = self.memory.baslangic_durumu[adres]
-
+                eski_deger = self.bellek.baslangic_durumu[adres]
                 satirlar.append(
                     f"{adres:02X}: {eski_deger:02X} -> {deger:02X}"
                 )
 
-        if self.overflow_events:
+        if self.tasma_olaylari:
             satirlar.append("")
             satirlar.append("OVERFLOW EVENTS:")
-            satirlar.extend(self.overflow_events)
+            satirlar.extend(self.tasma_olaylari)
 
         return "\n".join(satirlar)
