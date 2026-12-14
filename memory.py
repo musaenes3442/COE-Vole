@@ -1,9 +1,13 @@
+import re
+
 class Memory:
+
     def __init__(self):
         self.boyut = 256
         self.hucreler = [0] * self.boyut
         self.size = self.boyut
         self.cells = self.hucreler
+        self.baslangic_durumu = self.hucreler.copy()
 
     def is_valid_address(self, adres):
         return isinstance(adres, int) and 0 <= adres < self.boyut
@@ -14,35 +18,41 @@ class Memory:
     def read(self, adres):
         if not self.is_valid_address(adres):
             raise ValueError("Invalid memory address")
+
         return self.hucreler[adres]
 
     def write(self, adres, deger):
         if not self.is_valid_address(adres):
             raise ValueError("Invalid memory address")
+
         if not self.is_valid_value(deger):
             raise ValueError("Invalid memory value")
+
         self.hucreler[adres] = deger
 
     def read_instruction(self, adres):
         ilk_bayt = self.read(adres)
         ikinci_bayt = self.read((adres + 1) % self.boyut)
+
         return (ilk_bayt << 8) | ikinci_bayt
 
     def write_instruction(self, adres, komut):
         if not self.is_valid_address(adres) or adres == self.boyut - 1:
             raise ValueError("Invalid instruction address")
+
         if not isinstance(komut, int) or not 0 <= komut <= 65535:
             raise ValueError("Invalid instruction value")
-        self.write(adres, komut >> 8)
+
+        self.write(adres, (komut >> 8) & 255)
         self.write(adres + 1, komut & 255)
 
     def reset(self):
         for i in range(self.boyut):
             self.hucreler[i] = 0
-   
+
     def save_initial_state(self):
         self.baslangic_durumu = self.hucreler.copy()
-  
+
     def changed_cells(self):
         degisen_hucreler = {}
 
@@ -55,7 +65,6 @@ class Memory:
     def clear_changes(self):
         self.save_initial_state()
 
-   
     def load_program(self, dosya_adi):
         hatalar = []
         yuklenecek_veriler = []
@@ -85,7 +94,6 @@ class Memory:
         for satir_no, satir in enumerate(satirlar, start=1):
             satir = satir.strip()
 
-           
             if not satir or satir.startswith(";"):
                 continue
 
@@ -99,24 +107,25 @@ class Memory:
 
             baslangic_adresi = int(eslesme.group(1), 16)
             veri = eslesme.group(2)
-   
+
             baytlar = [
                 int(veri[i:i + 2], 16)
                 for i in range(0, len(veri), 2)
             ]
-    
+
             if baslangic_adresi + len(baytlar) > self.boyut:
                 hatalar.append(
                     f"Satır {satir_no}: Bellek adresi sınır dışında"
                 )
                 continue
-  
-           yeni_adresler = list(
+
+            yeni_adresler = list(
                 range(
                     baslangic_adresi,
                     baslangic_adresi + len(baytlar)
                 )
             )
+
             tekrarlar = [
                 adres for adres in yeni_adresler
                 if adres in kullanilan_adresler
@@ -130,23 +139,22 @@ class Memory:
                 )
                 continue
 
-            
             for adres, bayt in zip(yeni_adresler, baytlar):
                 kullanilan_adresler.add(adres)
                 yuklenecek_veriler.append((adres, bayt))
-        
+
         if hatalar:
             hata_mesaji = "PROGRAM YÜKLENEMEDİ:\n"
             hata_mesaji += "\n".join(hatalar)
             raise ValueError(hata_mesaji)
-       
+
         for adres, bayt in yuklenecek_veriler:
             self.write(adres, bayt)
-   
+
         self.save_initial_state()
 
         return len(yuklenecek_veriler)
-  
+
     def dump(self):
         bellek_ciktisi = []
 
@@ -156,7 +164,7 @@ class Memory:
             )
 
         return "\n".join(bellek_ciktisi)
-        
+
     def clear(self):
         self.reset()
         self.save_initial_state()
