@@ -1,0 +1,24 @@
+; Cikti formatlari, mantik islemleri, rotate, move
+00: 2048
+02: F002 ; ASCII H
+04: 2169
+06: F102 ; ASCII i
+08: 22FF
+0A: F200 ; hex FF
+0C: F201 ; isaretli -1
+0E: 236A
+10: F303 ; float 2.5
+12: 24F0
+14: 250F
+16: 7645 ; OR
+18: F600
+1A: 8745 ; AND
+1C: F700
+1E: 9845 ; XOR
+20: F801
+22: 2981
+24: A901 ; rotate sag 1
+26: F900
+28: 409A ; MOVE R9 -> RA
+2A: FA00
+2C: C000
