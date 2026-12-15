@@ -38,15 +38,14 @@ def baslangic_adresini_dogrula(adres):
         raise ValueError(
             "Başlangıç adresi geçerli bir hexadecimal değer olmalıdır."
         )
-
-    if not 0 <= sayisal_adres <= 255:
+  if not 0 <= sayisal_adres <= 255:
         raise ValueError(
             "Başlangıç adresi 00-FF arasında olmalıdır."
         )
 
     return sayisal_adres
     
-def ciktilari_yazdir(islemci):
+    def ciktilari_yazdir(islemci):
     print("\nOUTPUT")
     print("-" * 40)
 
