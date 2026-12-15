@@ -1,0 +1,11 @@
+; 5+4+3+2+1 dongusu
+00: 2000 ; R0 <- 0
+02: 2105 ; sayac
+04: 2200 ; toplam
+06: 23FF ; -1
+08: 5221 ; toplam += sayac
+0A: 5113 ; sayac -= 1
+0C: B114 ; sayac==0 ise 14'e git
+0E: B008 ; basa don
+14: F201 ; 15
+16: C000
