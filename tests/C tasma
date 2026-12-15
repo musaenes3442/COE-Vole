@@ -1,0 +1,10 @@
+; Kayan nokta alt tasma (sonuc 0) ve ust tasma (FLOAT OVERFLOW)
+00: 210F
+02: 2288
+04: 6312 ; us < -4 -> 0
+06: F300
+08: F303
+0A: 247F ; en buyuk sayi 7.5
+0C: 6544 ; 15 -> FLOAT OVERFLOW
+0E: F500 ; calismamali
+10: C000
