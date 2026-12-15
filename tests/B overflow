@@ -1,0 +1,12 @@
+; Tam sayi toplama: dusuk 8 bit, isaretli tasmada program durmaz
+00: 207F
+02: 2101
+04: 5201 ; 7F+01 = 80 (tasma)
+06: F201
+08: 2380
+0A: 5433 ; 80+80 = 00 (tasma)
+0C: F401
+0E: 25FF
+10: 5655 ; FF+FF = FE (tasma yok)
+12: F601
+14: C000
