@@ -167,4 +167,4 @@ def main():
         trace=argumanlar.trace
     )
 if __name__ == "__main__":
-    sys.exit(main()).
+    sys.exit(main())
