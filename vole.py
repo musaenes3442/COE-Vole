@@ -31,7 +31,6 @@ def baslangic_adresini_dogrula(adres):
         raise ValueError(
             "Başlangıç adresi 2 hexadecimal basamak olmalıdır."
         )
-
     try:
         sayisal_adres = int(adres, 16)
     except ValueError:
