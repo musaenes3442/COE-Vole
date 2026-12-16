@@ -136,7 +136,7 @@ class Memory:
                 )
                 continue
 
-            for adres, bayt in zip(yeni_adresler, baytlar):
+           for adres, bayt in zip(yeni_adresler, baytlar):
                 kullanilan_adresler.add(adres)
                 yuklenecek_veriler.append((adres, bayt))
 
