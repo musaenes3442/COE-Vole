@@ -1,8 +1,6 @@
 import re
-
 class Memory:
-
-    def __init__(self):
+   def __init__(self):
         self.boyut = 256
         self.hucreler = [0] * self.boyut
         self.size = self.boyut
@@ -28,7 +26,7 @@ class Memory:
         if not self.is_valid_value(deger):
             raise ValueError("Invalid memory value")
 
-        self.hucreler[adres] = deger
+      self.hucreler[adres] = deger
 
     def read_instruction(self, adres):
         ilk_bayt = self.read(adres)
@@ -61,7 +59,7 @@ class Memory:
                 degisen_hucreler[adres] = self.hucreler[adres]
 
         return degisen_hucreler
-
+        
     def clear_changes(self):
         self.save_initial_state()
 
@@ -90,8 +88,7 @@ class Memory:
         )
 
         kullanilan_adresler = set()
-
-        for satir_no, satir in enumerate(satirlar, start=1):
+     for satir_no, satir in enumerate(satirlar, start=1):
             satir = satir.strip()
 
             if not satir or satir.startswith(";"):
@@ -143,7 +140,7 @@ class Memory:
                 kullanilan_adresler.add(adres)
                 yuklenecek_veriler.append((adres, bayt))
 
-        if hatalar:
+      if hatalar:
             hata_mesaji = "PROGRAM YÜKLENEMEDİ:\n"
             hata_mesaji += "\n".join(hatalar)
             raise ValueError(hata_mesaji)
@@ -164,7 +161,6 @@ class Memory:
             )
 
         return "\n".join(bellek_ciktisi)
-
-    def clear(self):
+   def clear(self):
         self.reset()
         self.save_initial_state()
